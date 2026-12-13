@@ -116,7 +116,7 @@ class Detector:
                 self.input = self.net.get_inputs()[0].name
                 self.backend = "ONNX Runtime " + ort.__version__
                 return
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001 - handle backend-specific initialization errors
                 print("ONNX Runtime unavailable:", err, flush=True)
         self.backend = "OpenCV DNN " + cv2.__version__
         self.input = None

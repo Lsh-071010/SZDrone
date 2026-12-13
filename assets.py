@@ -40,7 +40,7 @@ def download(url, dest, digest, max_bytes):
             return
         raise ValueError(f"{dest.name} 校验失败，请先将原文件移走。")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    print("正在下载", url, flush=True)
+    print("Downloading", url, flush=True)
     tmp = None
     try:
         with NamedTemporaryFile(dir=dest.parent, delete=False) as out:
@@ -78,19 +78,19 @@ def main():
     parser.add_argument(
         "--samples",
         action="store_true",
-        help="仅限符合 VisDrone 学术用途条款的用户，下载验证集并提取 5 个样例",
+        help="Extract 5 VisDrone validation examples for permitted academic use only.",
     )
     args = parser.parse_args()
     try:
         download(MODEL_URL, WEIGHT, SHA256, 14_000_000)
-        print("模型已就绪，SHA-256 校验通过。")
+        print("Model ready. SHA-256 verified.")
         if args.samples:
             with TemporaryDirectory() as d:
                 archive = Path(d) / "val.zip"
                 download(DATA_URL, archive, DATA_SHA, 90_000_000)
                 extract_examples(archive, ROOT / "samples")
             print(
-                "样图及标注已就绪。请遵守 https://aiskyeye.com/data-protection/ 的数据条款。"
+                "Examples ready. Dataset terms: https://aiskyeye.com/data-protection/"
             )
     except (OSError, ValueError, BadZipFile, KeyError) as exc:
         parser.exit(1, f"资源准备失败：{exc}\n请查看 README.md 中的离线安装方法。\n")

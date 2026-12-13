@@ -105,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             )
         except (BrokenPipeError, ConnectionResetError):
             pass
-        except Exception:
+        except Exception:  # noqa: BLE001 - keep backend details in the local log only
             import traceback
 
             traceback.print_exc()
@@ -125,16 +125,18 @@ def create_server(port=0):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--port", type=int, default=0, help="默认使用系统分配的空闲端口")
+    p.add_argument(
+        "--port", type=int, default=0, help="Use a free local port by default."
+    )
     p.add_argument("--no-browser", action="store_true")
     args = p.parse_args()
     with create_server(args.port) as service:
         print(service.engine.backend, flush=True)
         address = "http://" + service.address + "/"
         print(
-            "SZDrone | 打开浏览器访问",
+            "SZDrone | Open in your browser:",
             address,
-            "\n请保留本窗口，按 Ctrl+C 退出。",
+            "\nKeep this window open. Press Ctrl+C to exit.",
             flush=True,
         )
         if not args.no_browser:

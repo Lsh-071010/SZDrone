@@ -1,5 +1,5 @@
 from hashlib import sha256
-from io import BytesIO
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -30,6 +30,15 @@ class AssetTests(TestCase):
             ):
                 download("https://example.com/model", self.dest, self.digest, 10)
             self.assertEqual(list(self.dest.parent.iterdir()), [])
+
+    def test_download_on_legacy_windows_stdout(self):
+        with (
+            TextIOWrapper(BytesIO(), encoding="cp1252", errors="strict") as output,
+            patch("sys.stdout", output),
+            patch("assets.urlopen", return_value=BytesIO(b"sample")),
+        ):
+            download("https://example.com/model", self.dest, self.digest, 10)
+            self.assertTrue(check_file(self.dest, self.digest))
 
     def test_existing_file_unchanged(self):
         self.dest.write_bytes(b"another model")
