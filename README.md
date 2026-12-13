@@ -1,5 +1,5 @@
 # SZDrone · 深巡
-轻量级无人机航拍微小目标检测与智能统计系统(Lightweight UAV Aerial Object Detection & Analytics)
+## 轻量级无人机航拍微小目标检测与智能统计系统(Lightweight UAV Aerial Object Detection & Analytics)
 
 SZDrone 是一款面向低空巡检与无人机航拍场景的开源微小目标检测与智能统计系统，致力于解决高分辨率航拍影像中目标尺度小、分布密集及复杂背景干扰等问题。
 
