@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>深巡 · 无人机航拍微小目标检测与统计</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <svg
+          class="logo"
+          viewBox="0 0 44 44"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+        >
+          <g>
+            <circle cx="10" cy="10" r="7" />
+            <circle cx="34" cy="10" r="7" />
+            <circle cx="10" cy="34" r="7" />
+            <circle cx="34" cy="34" r="7" />
+          </g>
+          <path d="M10 10L34 34M10 34L34 10" stroke-width="4" />
+          <rect x="15" y="15" width="14" height="14" rx="5" fill="#12333f" />
+          <circle cx="22" cy="22" r="2" fill="currentColor" />
+        </svg>
+        <strong>深巡</strong><span class="divider"></span>
+        <div class="brand">
+          SZDrone<span>无人机航拍微小目标检测与统计</span>
+        </div>
+        <span class="local"><i></i> 本机运行 · CPU</span
+        ><button id="help">使用说明</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="heading">
+        <div>
+          <h1>航拍检测工作台</h1>
+          <p id="status" role="status">正在连接本机推理服务…</p>
+        </div>
+        <input
+          hidden
+          type="file"
+          accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+          id="file"
+        />
+        <button class="primary" id="choose">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg
+          >导入图片或视频
+        </button>
+      </section>
+      <div class="layout">
+        <div>
+          <section class="card">
+            <div class="toolbar">
+              <div class="tabs" id="view">
+                <button data-view="boxes" class="active">检测结果</button
+                ><button data-view="raw">原图</button
+                ><button data-view="heat">密度热图</button>
+              </div>
+              <div class="zoom">
+                <button id="minus" aria-label="缩小">−</button
+                ><button id="reset" title="恢复全图">100%</button
+                ><button id="plus" aria-label="放大">+</button
+                ><button id="expand" title="全屏查看" aria-label="全屏">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="stage">
+              <canvas
+                id="screen"
+                aria-label="当前航拍画面，滚轮缩放，拖动平移"
+              ></canvas>
+              <button id="empty" hidden>
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                  <path
+                    d="M4 15V5h10m20 0h10v10M4 33v10h10m20 0h10V33M24 34V15m-8 8 8-8 8 8"
+                  /></svg
+                ><strong>拖入航拍照片或视频</strong
+                ><span>点击选择 JPG、PNG、WebP、MP4 或 WebM</span>
+              </button>
+              <span id="badge"></span><span id="tip" hidden></span
+              ><span id="working" hidden>正在检测…</span>
+            </div>
+            <div class="meta">
+              <span id="size"></span><span id="engine">YOLOv8n · VisDrone</span
+              ><label><input type="checkbox" id="tag" /> 置信度</label>
+            </div>
+            <div id="timeline" hidden>
+              <div class="row"><b id="prog"></b><span id="vstats"></span></div>
+              <progress id="progress" max="1"></progress
+              ><input
+                type="range"
+                min="0"
+                max="0"
+                id="seek"
+                aria-label="回看已分析帧"
+              />
+            </div>
+            <div class="exports">
+              <button id="savePng">保存当前图</button
+              ><button id="saveCsv">导出明细 CSV</button
+              ><button id="saveJson">导出 JSON</button>
+            </div>
+          </section>
+          <section id="examples" class="card examples" hidden>
+            <div class="row">
+              <h2>航拍样例</h2>
+              <span>VisDrone2019 · 验证集</span>
+            </div>
+            <div id="samples"></div>
+          </section>
+        </div>
+        <aside>
+          <section class="card pad">
+            <div class="row">
+              <h2>检测参数</h2>
+              <button id="defaults" class="link">恢复默认</button>
+            </div>
+            <div class="tabs" id="mode">
+              <button data-mode="full">整图检测</button
+              ><button class="active" data-mode="fusion">切片融合</button>
+            </div>
+            <div class="pair">
+              <label
+                >置信度阈值 <output id="cv">0.25</output
+                ><input
+                  id="conf"
+                  type="range"
+                  min="5"
+                  max="90"
+                  step="1"
+                  value="25"
+              /></label>
+              <label
+                >去重 IoU <output id="iv">0.50</output
+                ><input
+                  id="iou"
+                  type="range"
+                  min="10"
+                  max="90"
+                  step="5"
+                  value="50"
+              /></label>
+            </div>
+            <div class="pair" id="tileOpts">
+              <label
+                >切片边长<select id="tile">
+                  <option>480</option>
+                  <option selected>640</option>
+                  <option>800</option>
+                  <option>960</option>
+                  <option>1280</option>
+                </select></label
+              ><label
+                >重叠率<select id="overlap">
+                  <option value="0.1">10%</option>
+                  <option selected value="0.2">20%</option>
+                  <option value="0.3">30%</option>
+                  <option value="0.4">40%</option>
+                </select></label
+              >
+            </div>
+            <div class="row opts">
+              <label
+                ><input type="checkbox" id="enhance" /> 局部对比度增强</label
+              ><select hidden id="interval" aria-label="视频采样间隔">
+                <option value="0.5">每 0.5 秒</option>
+                <option selected value="1">每 1 秒</option>
+                <option value="2">每 2 秒</option>
+                <option value="5">每 5 秒</option>
+                <option value="10">每 10 秒</option>
+              </select>
+            </div>
+            <button class="primary run" id="run">开始检测</button>
+          </section>
+          <section class="card pad stats">
+            <div class="row">
+              <h2>当前画面统计</h2>
+              <span id="elapsed"></span>
+            </div>
+            <div class="numbers">
+              <div>目标总数<b id="total">—</b></div>
+              <div>微小目标<b id="tiny">—</b></div>
+              <div>类别数<b id="types">—</b></div>
+            </div>
+            <div class="row">
+              <strong>分类计数</strong
+              ><button class="link" id="all">显示全部</button>
+            </div>
+            <div id="counts"></div>
+            <p class="foot">
+              点击类别单独查看。微小目标按原图检测框面积 &lt; 1,024 像素² 统计。
+            </p>
+          </section>
+        </aside>
+      </div>
+      <footer>SZDrone &nbsp; · &nbsp; 航拍微小目标检测与统计</footer>
+    </main>
+    <dialog id="manual">
+      <div class="row">
+        <h2>使用说明</h2>
+        <button id="close">关闭</button>
+      </div>
+      <p>
+        导入 JPG、PNG、WebP、浏览器可解码的 MP4 /
+        WebM。也可以将文件拖到页面上。所有图像只在本机处理。
+      </p>
+      <p>
+        <b>比较两种方法</b
+        >　先选整图检测并运行，再以相同阈值运行切片融合。后者会合并整图与局部检测框，耗时较长。光照不均时可以尝试局部增强。更低的置信度可保留更多候选框，也可能带来误检。
+      </p>
+      <p>
+        <b>核对结果</b
+        >　滚轮放大，拖动画面，双击恢复。悬停检测框查看类别和分数。密度热图按框中心叠加，仅反映当前画面的相对密度。筛选类别影响图像导出，统计和数据导出始终保留所有类别。
+      </p>
+      <p>
+        <b>视频</b>　按设定间隔抽样，每次最多 600
+        帧。结束或停止后可拖动进度条回看。峰值和均值均按已分析画面计算，不代表跨帧去重人数或车流量。
+      </p>
+      <p>
+        检测结果可能出现误检、漏检和重复计数。请使用有权处理的素材并人工复核。
+      </p>
+    </dialog>
+  </body>
+</html>
