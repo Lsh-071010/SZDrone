@@ -7,8 +7,8 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from assets import EXAMPLES, ROOT, SHA256, WEIGHT, check_file
-from detector import LABELS, SMALL, Detector, cv2, np
+from assets import EXAMPLES, ROOT, VERSION, available_models
+from detector import SMALL, Detector, cv2, np
 
 SAMPLES = []
 ASSETS = {
@@ -51,7 +51,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/config":
             return self.send(
                 {
-                    "labels": LABELS,
+                    "version": VERSION,
+                    "defaultModel": self.server.default_model,
+                    "models": {
+                        key: {"title": spec.title, "labels": spec.labels}
+                        for key, spec in self.server.models.items()
+                    },
+                    "labels": self.server.models[self.server.default_model].labels,
                     "samples": SAMPLES,
                     "small": SMALL,
                     "backend": self.server.engine.backend,
@@ -76,6 +82,9 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 96 * 1024 * 1024:
                 raise ValueError("单帧过大或内容为空，请缩小图片")
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
+            model_id = q.get("model", self.server.default_model)
+            if model_id not in self.server.models:
+                raise ValueError("所选模型不可用，请核对本地权重并重启服务")
             options = {
                 "mode": q["mode"],
                 "tile": int(q["tile"]),
@@ -89,9 +98,15 @@ class Handler(BaseHTTPRequestHandler):
                 image = cv2.imdecode(np.frombuffer(buf, np.uint8), cv2.IMREAD_COLOR)
                 if image is None:
                     raise ValueError("无法解码图片，请选择 JPG、PNG 或 WebP")
-                boxes, passes, elapsed = self.server.engine.run(image, **options)
+                # Bind the request and its results to the same model even across browser tabs.
+                if self.server.engine.model_id != model_id:
+                    self.server.engine = Detector(model_id)
+                engine = self.server.engine
+                boxes, passes, elapsed = engine.run(image, **options)
             self.send(
                 {
+                    "model": model_id,
+                    "backend": engine.backend,
                     "boxes": boxes.tolist(),
                     "passes": passes,
                     "ms": round(elapsed * 1000, 1),
@@ -113,13 +128,18 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def create_server(port=0):
-    if not check_file(WEIGHT, SHA256):
+    models = available_models()
+    if not models:
         raise RuntimeError(
-            "模型缺失或校验失败，请运行 python assets.py 并查看 README.md。"
+            "没有通过校验的模型，请运行 python assets.py 并查看 README.md。"
         )
+    default_model = next(iter(models))
+    engine = Detector(default_model)
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.address = "127.0.0.1:" + str(server.server_port)
-    server.engine = Detector()
+    server.models = models
+    server.default_model = default_model
+    server.engine = engine
     return server
 
 
@@ -134,7 +154,7 @@ if __name__ == "__main__":
         print(service.engine.backend, flush=True)
         address = "http://" + service.address + "/"
         print(
-            "SZDrone | Open in your browser:",
+            f"SZDrone {VERSION} | Open in your browser:",
             address,
             "\nKeep this window open. Press Ctrl+C to exit.",
             flush=True,

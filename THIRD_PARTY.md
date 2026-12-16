@@ -4,8 +4,9 @@
 
 ## 推理模型
 
+- YOLO26s 车辆模型：基于 [Ultralytics YOLO26s](https://github.com/ultralytics/ultralytics) 训练的四类检测模型，由使用者在本机提供。公开仓库不分发该权重或训练数据。使用时请遵守上游模型和训练数据的授权条件。
 - [EdgeFirst Model Zoo / Au-Zone Technologies](https://huggingface.co/EdgeFirst/visdrone-yolov8-det) 发布的 VisDrone YOLOv8n，640 × 640，ONNX FP32。使用的版本与 SHA-256 固定在 [assets.py](assets.py)。
-- 上游项目为 [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)。根据模型发布页的声明，权重 © Ultralytics Inc.，采用 AGPL-3.0。模型卡、发布方评测与元数据由 Au-Zone Technologies 按 CC BY-NC 4.0 提供。
+- 上游项目为 [Ultralytics YOLO](https://github.com/ultralytics/ultralytics)。根据上述 EdgeFirst 模型发布页的声明，权重 © Ultralytics Inc.，采用 AGPL-3.0。模型卡、发布方评测与元数据由 Au-Zone Technologies 按 CC BY-NC 4.0 提供。
 - 本项目未将原始权重文件纳入 Git 历史，下载前请阅读发布方条款。README 的对照指标由本项目评测程序测得。
 
 ## 可选数据

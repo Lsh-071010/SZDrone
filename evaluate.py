@@ -10,11 +10,12 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from assets import ROOT, SHA256, WEIGHT, check_file
-from detector import LABELS, SMALL, Detector
+from assets import MODELS, ROOT, available_models
+from detector import SMALL, Detector
 
 
-def annotations(path):
+def annotations(path, spec):
+    mapping = {category: i for i, category in enumerate(spec.visdrone_ids)}
     valid, ignore = [], []
     for line in path.read_text(encoding="utf-8-sig").splitlines():
         if not line.strip():
@@ -22,8 +23,10 @@ def annotations(path):
         x, y, w, h, score, cls = map(int, line.strip().split(",")[:6])
         if w <= 0 or h <= 0:
             continue
-        row = [x, y, x + w, y + h, cls - 1]
-        (valid if score > 0 and 1 <= cls <= len(LABELS) else ignore).append(row)
+        if score <= 0 or not 1 <= cls <= 10:
+            ignore.append([x, y, x + w, y + h, -1])
+        elif cls in mapping:
+            valid.append([x, y, x + w, y + h, mapping[cls]])
     return tuple(np.asarray(rows, float).reshape(-1, 5) for rows in (valid, ignore))
 
 
@@ -80,6 +83,7 @@ def summary(rows):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--model", choices=MODELS)
     parser.add_argument("--data", type=Path, default=ROOT / "samples")
     parser.add_argument("--out", type=Path, default=ROOT / "results")
     parser.add_argument(
@@ -100,24 +104,30 @@ def main():
         files = [
             files[i] for i in np.linspace(0, len(files) - 1, args.limit, dtype=int)
         ]
-    if not check_file(WEIGHT, SHA256):
+    models = available_models()
+    model_id = args.model or next(iter(models), None)
+    if model_id not in models:
         parser.error("模型缺失或校验失败，请运行 python assets.py")
     settings = {
-        k: v for k, v in vars(args).items() if k not in ("data", "out", "limit")
+        k: v
+        for k, v in vars(args).items()
+        if k not in ("data", "out", "limit", "model")
     }
-    detector = Detector()
+    detector = Detector(model_id)
     info = {
         "settings": settings,
         "python": platform.python_version(),
         "os": platform.system(),
         "runtime": detector.backend,
-        "weight_sha256": hashlib.sha256(WEIGHT.read_bytes()).hexdigest(),
+        "model": model_id,
+        "labels": detector.spec.labels,
+        "weight_sha256": hashlib.sha256(detector.spec.path.read_bytes()).hexdigest(),
     }
     detector.run(np.zeros((640, 640, 3), np.uint8), mode="full")
     rows = []
     for idx, path in enumerate(files):
         gt, ignore = annotations(
-            args.data / "annotations" / path.with_suffix(".txt").name
+            args.data / "annotations" / path.with_suffix(".txt").name, detector.spec
         )
         im = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
         if im is None:
@@ -127,6 +137,7 @@ def main():
             rows.append(
                 dict(
                     image=path.name,
+                    model=model_id,
                     mode=mode,
                     passes=passes,
                     seconds=round(sec, 6),
