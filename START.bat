@@ -3,6 +3,10 @@ setlocal
 pushd "%~dp0" || exit /b 1
 set "PYTHONUTF8=1"
 set "PY=.venv\Scripts\python.exe"
+if exist "runtime\python.exe" (
+    set "PY=runtime\python.exe"
+    goto model
+)
 if exist "%PY%" goto dependencies
 for %%V in (3.12 3.11 3.13) do (
     py -%%V -c "import struct, sys; sys.exit(struct.calcsize('P') != 8)" >nul 2>&1

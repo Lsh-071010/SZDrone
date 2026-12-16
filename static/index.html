@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>深巡 · 无人机航拍微小目标检测与统计</title>
+    <title>SZDrone 2.0 · 深巡 · 无人机航拍微小目标检测与统计</title>
     <link rel="stylesheet" href="/style.css" />
     <script defer src="/ui.js"></script>
   </head>
@@ -29,7 +29,7 @@
         </svg>
         <strong>深巡</strong><span class="divider"></span>
         <div class="brand">
-          SZDrone<span>无人机航拍微小目标检测与统计</span>
+          SZDrone 2.0<span>无人机航拍微小目标检测与统计</span>
         </div>
         <span class="local"><i></i> 本机运行 · CPU</span
         ><button id="help">使用说明</button>
@@ -90,7 +90,7 @@
               ><span id="working" hidden>正在检测…</span>
             </div>
             <div class="meta">
-              <span id="size"></span><span id="engine">YOLOv8n · VisDrone</span
+              <span id="size"></span><span id="engine">正在载入模型</span
               ><label><input type="checkbox" id="tag" /> 置信度</label>
             </div>
             <div id="timeline" hidden>
@@ -124,6 +124,10 @@
               <h2>检测参数</h2>
               <button id="defaults" class="link">恢复默认</button>
             </div>
+            <label class="row model-picker">
+              检测模型
+              <select id="model" disabled></select>
+            </label>
             <div class="tabs" id="mode">
               <button data-mode="full">整图检测</button
               ><button class="active" data-mode="fusion">切片融合</button>
@@ -202,7 +206,7 @@
           </section>
         </aside>
       </div>
-      <footer>SZDrone &nbsp; · &nbsp; 航拍微小目标检测与统计</footer>
+      <footer>SZDrone 2.0 &nbsp; · &nbsp; 航拍微小目标检测与统计</footer>
     </main>
     <dialog id="manual">
       <div class="row">
@@ -212,6 +216,9 @@
       <p>
         导入 JPG、PNG、WebP、浏览器可解码的 MP4 /
         WebM。也可以将文件拖到页面上。所有图像只在本机处理。
+      </p>
+      <p>
+        <b>切换模型</b>　YOLO26s 检测 4 类车辆，YOLOv8n 检测 10 类目标。仅列出本机已校验的模型。切换前请先导出需要保留的结果。图片会自动重检，视频需重新开始分析。
       </p>
       <p>
         <b>比较两种方法</b

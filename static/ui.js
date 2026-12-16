@@ -59,6 +59,7 @@ const filtered = () =>
   (result?.boxes || []).filter((b) => selected === -1 || b[5] === selected);
 function params() {
   return {
+    model: $("model").value,
     mode,
     conf: +$("conf").value / 100,
     iou: +$("iou").value / 100,
@@ -157,7 +158,7 @@ function draw() {
   paint(pen, scale);
   $("reset").textContent = Math.round(100 * zoom) + "%";
   $("badge").textContent =
-    (isVideo() ? (result?.time || 0).toFixed(1) + " s · " : "") +
+    (isVideo() ? (result?.time ?? media.currentTime).toFixed(1) + " s · " : "") +
     (view === "raw"
       ? "原始画面"
       : result
@@ -380,6 +381,8 @@ async function detect() {
       });
       const data = await response.json();
       if (!response.ok) throw Error(data.error || "检测失败");
+      if (data.model !== settings.model) throw Error("返回的模型与本次选择不符。");
+      showModel(data.backend);
       result = { ...data, time };
       runs.push(result);
       count();
@@ -412,17 +415,23 @@ async function detect() {
     lock(false);
   }
 }
-function download(blob, ext) {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download =
+function exportName(ext) {
+  return (
     name.replace(/\.[^.]+$/, "") +
+    "_" +
+    settings.model +
     "_" +
     settings.mode +
     "_" +
     Date.now() +
     "." +
-    ext;
+    ext
+  );
+}
+function download(blob, filename) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -431,7 +440,8 @@ $("savePng").onclick = async () => {
   c.width = base.width;
   c.height = base.height;
   paint(c.getContext("2d"), Math.min(1, 1280 / base.width));
-  download(await blobOf(c), "png");
+  const filename = exportName("png");
+  download(await blobOf(c), filename);
 };
 $("saveJson").onclick = () =>
   download(
@@ -440,6 +450,8 @@ $("saveJson").onclick = () =>
         JSON.stringify(
           {
             source: name,
+            version: config.version,
+            model: config.models[settings.model].title,
             width: base.width,
             height: base.height,
             labels: config.labels,
@@ -453,11 +465,11 @@ $("saveJson").onclick = () =>
       ],
       { type: "application/json" },
     ),
-    "json",
+    exportName("json"),
   );
 $("saveCsv").onclick = () => {
   const lines = [
-    "采样序号,视频秒,本帧目标数,类别,置信度,x1,y1,x2,y2,微小目标,耗时毫秒,模式,置信阈值,去重IoU,边长,重叠率,增强",
+    "采样序号,视频秒,本帧目标数,类别,置信度,x1,y1,x2,y2,微小目标,耗时毫秒,模式,置信阈值,去重IoU,边长,重叠率,增强,模型",
   ];
   runs.forEach(({ time, boxes, ms }, i) => {
     const head = [i + 1, time, boxes.length],
@@ -469,6 +481,7 @@ $("saveCsv").onclick = () => {
         settings.tile,
         settings.overlap,
         settings.enhance,
+        config.models[settings.model].title,
       ];
     if (!boxes.length)
       lines.push([...head, "", "", "", "", "", "", "", ...tail].join(","));
@@ -488,7 +501,7 @@ $("saveCsv").onclick = () => {
     new Blob(["\uFEFF" + lines.join("\r\n")], {
       type: "text/csv;charset=utf-8",
     }),
-    "csv",
+    exportName("csv"),
   );
 };
 $("seek").onchange = async () => {
@@ -536,7 +549,7 @@ buttons("mode").forEach(
     }),
 );
 document
-  .querySelectorAll("aside input,aside select")
+  .querySelectorAll("aside input,aside select:not(#model)")
   .forEach((el) => (el.oninput = dirty));
 $("defaults").onclick = () => {
   setMode(isVideo() ? "full" : "fusion");
@@ -607,9 +620,34 @@ screenCanvas.onpointermove = (e) => {
   }
 };
 new ResizeObserver(draw).observe($("stage"));
+function showModel(backend) {
+  const model = config.models[$("model").value];
+  config.labels = model.labels;
+  $("engine").textContent = model.title + (backend ? " · " + backend : "");
+}
+$("model").onchange = () => {
+  runs = [];
+  result = settings = null;
+  selected = -1;
+  limit = 0;
+  $("tip").hidden = true;
+  showModel();
+  setView("boxes");
+  count();
+  lock(false);
+  if (ready && !isVideo()) return detect();
+  statusText(ready ? "已切换模型，点击开始检测以重新分析视频。" : "请选择本地图片或视频。");
+};
 async function init() {
   lock(true);
   config = await (await fetch("/config")).json();
+  for (const [id, model] of Object.entries(config.models)) {
+    const scope = id === "yolo26s" ? "车辆" : "综合";
+    const title = model.title + " · " + scope + " " + model.labels.length + " 类";
+    $("model").add(new Option(title, id));
+  }
+  $("model").value = config.defaultModel;
+  $("model").title = "切换将清空旧结果，图片自动重检，视频需重新开始。";
   for (const [title, key] of config.samples) {
     const b = document.createElement("button"),
       img = new Image();
@@ -621,7 +659,7 @@ async function init() {
     $("samples").append(b);
   }
   $("empty").onclick = () => $("file").click();
-  $("engine").textContent = "YOLOv8n · " + config.backend;
+  showModel(config.backend);
   $("examples").hidden = !config.samples.length;
   lock(false);
   if (config.samples.length) buttons("samples")[0].click();

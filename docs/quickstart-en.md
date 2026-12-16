@@ -1,10 +1,10 @@
-# Run SZDrone locally
+# Run SZDrone 2.0 locally
 
-SZDrone is a Chinese-language browser UI for detecting and counting small objects in aerial images and sampled video frames. It uses YOLOv8n with ONNX Runtime on CPU and can fall back to OpenCV DNN. Input frames are processed on the loopback interface.
+SZDrone is a Chinese-language browser UI for detecting and counting small objects in aerial images and sampled video frames. It supports YOLO26s and YOLOv8n with ONNX Runtime on CPU and can fall back to OpenCV DNN. Input frames are processed on the loopback interface.
 
 ## Install
 
-Use 64-bit Python 3.12. On Windows, extract the [source archive](https://github.com/Lsh-071010/SZDrone/archive/refs/heads/main.zip) and run `START.bat`. The first launch creates a local virtual environment and downloads dependencies and the pinned model. On Linux, run the following commands.
+Use 64-bit Python 3.12. On Windows, extract the [source archive](https://github.com/Lsh-071010/SZDrone/archive/refs/heads/main.zip) and run `START.bat`. The first launch creates a local virtual environment and downloads dependencies and, if neither model is present, the public YOLOv8n weights. A local package with an embedded runtime and both models can start offline. On Linux, run the following commands.
 
 ```bash
 git clone https://github.com/Lsh-071010/SZDrone.git
@@ -17,6 +17,12 @@ python app.py
 ```
 
 The model download is verified with SHA-256. The app can run offline after setup. Optional example images require separate [dataset terms](../THIRD_PARTY.md).
+
+## Switch models
+
+Use **检测参数 → 检测模型**. The app lists verified models only. The four-class vehicle model (bus, car, motorcycle, truck) is fine-tuned from YOLO26s and requires a separately supplied `models/exp-6.onnx`. It is selected by default when present. Run `python assets.py --legacy` to add the ten-class YOLOv8n model at `models/visdrone.onnx`. Restart after installing files.
+
+Save results before switching. Switching keeps the input, clears previous detections and reruns still images. Stop video analysis before switching and start it again manually. CSV and JSON include the model name; use the matching label list for class IDs.
 
 ## Inspect results
 

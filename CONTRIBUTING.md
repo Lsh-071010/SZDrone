@@ -5,7 +5,7 @@
 | 路径 | 作用 |
 | --- | --- |
 | app.py | 本机 HTTP 服务、参数校验、推理调度 |
-| assets.py | 固定下载地址、摘要校验、样例提取 |
+| assets.py | 模型注册表、固定下载地址、摘要校验、样例提取 |
 | detector.py | 按比例补边、切片、模型推理、坐标还原、同类 NMS |
 | static/ | 浏览器端图像与视频解码、标注、交互和导出 |
 | evaluate.py | 读取 VisDrone 标注并计算对比指标 |
@@ -20,7 +20,7 @@ python -m unittest discover -s tests -v
 node --check static/ui.js
 ```
 
-没有本地权重或样图时，依赖这些资源的两项测试会按需跳过。其余测试不需要下载模型。使用 `python assets.py` 可启用模型推理测试。若符合数据条款，可用 `python assets.py --samples` 运行完整验证。也可设置环境变量 `SZDRONE_OPENCV=1` 验证备用推理后端。
+没有本地权重或样图时，依赖这些资源的测试会按需跳过。其余测试不需要下载模型。使用 `python assets.py --legacy` 可启用旧模型推理测试。YOLO26s 实测需要本机权重，勿上传。若符合数据条款，可用 `python assets.py --samples` 运行完整验证。也可设置环境变量 `SZDRONE_OPENCV=1` 验证备用推理后端。
 
 ## 提交改动
 

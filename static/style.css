@@ -330,6 +330,17 @@ input {
   padding: 2px;
   color: var(--teal);
 }
+.model-picker {
+  margin-top: 15px;
+  font-size: 13px;
+  gap: 10px;
+}
+#model {
+  flex: 1;
+  min-width: 0;
+  color: var(--teal);
+  font-weight: 600;
+}
 #mode {
   margin: 15px 0;
 }
